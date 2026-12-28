@@ -208,7 +208,6 @@ plot_c <- ggplot(bc,aes(source,auprc,fill=method,group=method))+
  legend.spacing.x=unit(2,'mm'),legend.margin=margin(0,0,3,0))+
  guides(fill=guide_legend(nrow=3,byrow=TRUE))
 
-# Preserve the original data geometry; provide sufficient physical panel area.
 plot_a_top <- plot_a_top + scale_x_continuous(limits=c(.5,11.9),breaks=1:10,expand=c(0,0))
 plot_a_bottom <- plot_a_bottom + scale_x_continuous(limits=c(.5,11.9),breaks=1:10,labels=paste0('I',1:10),expand=c(0,0))
 plot_a <- plot_a_top / plot_a_bottom + plot_layout(heights=c(.58,.42))

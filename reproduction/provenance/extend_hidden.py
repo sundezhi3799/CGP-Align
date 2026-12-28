@@ -7,7 +7,7 @@ import numpy as np,pandas as pd,torch,json,hashlib
 R=Path('../cgp-provenance/work')
 O=R/'layout_refresh/hidden';O.mkdir(parents=True,exist_ok=True)
 M=Path('../cgp-provenance/matched/seed41/data')
-old=R/'publication/figure3/source_data/figure3h_hidden_phenotype_neighbour_recovery.csv'
+reference_file=R/'figure3/source_data/figure3h_hidden_phenotype_neighbour_recovery.csv'
 audit=json.loads((M/'audit.json').read_text())
 rows=np.asarray(json.loads((M/'morgan/splits_intrinsic_entity.json').read_text())['compound']['test'])
 ids=np.asarray(audit['test_ids']).astype(str);assert len(ids)==len(rows)==11578
@@ -46,7 +46,7 @@ for method,path in features.items():
  queries.extend(dict(compound_id=i,method=method,hits_at_50=h,best_positive_rank=b) for i,h,b in zip(ids,hits,best))
  np.save(O/(method.replace(' ','_')+'_top50.npy'),np.concatenate(tops))
  provenance[method]={'input':str(path),'sha256':sha(path),'dimension':x.shape[1]}
-original=pd.read_csv(old);reference=original[original.method=='Structure feature baseline'].iloc[0]
+original=pd.read_csv(reference_file);reference=original[original.method=='Structure feature baseline'].iloc[0]
 for key in ['hit_at_k','recall_at_k','precision_enrichment','mean_best_positive_rank']:assert abs(records[0][key]-reference[key])<1e-10,(key,records[0][key],reference[key])
 combined=pd.concat([original,pd.DataFrame(records[1:])],ignore_index=True)
 combined.to_csv(O/'figure3h_hidden_phenotype_neighbour_recovery.csv',index=False)

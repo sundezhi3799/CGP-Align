@@ -201,8 +201,8 @@ panel_c <- panel_c + scale_size_area(max_size=2.8,guide="none") + labs(x="RDKit-
 panel_b <- panel_b + scale_colour_manual(values=method_cols,breaks=main_methods,labels=c("CGP-Align","RDKit-Morgan","NYAN","ChemBERTa","MoLFormer","Morgan","Random")) + scale_linetype_manual(values=method_lty,breaks=main_methods,labels=c("CGP-Align","RDKit-Morgan","NYAN","ChemBERTa","MoLFormer","Morgan","Random"))
 
 
-old_a <- png::readPNG(file.path(src_dir,"workflow.png"))
-panel_a <- wrap_elements(full=rasterGrob(old_a,width=unit(.98,"snpc"),height=unit(.98*dim(old_a)[1]/dim(old_a)[2],"snpc"),interpolate=TRUE))
+workflow_image <- png::readPNG(file.path(src_dir,"workflow.png"))
+panel_a <- wrap_elements(full=rasterGrob(workflow_image,width=unit(.98,"snpc"),height=unit(.98*dim(workflow_image)[1]/dim(workflow_image)[2],"snpc"),interpolate=TRUE))
 query_structure <- "BIIB021"
 retrieved_structure <- "R547"
 # Compact functional summary; each shared gene has one display group.
@@ -260,7 +260,6 @@ gain_panel <- ggplot(gain_q,aes(x=1,y=gain))+
  labs(title="Matched control",x=NULL,y=expression("Reduction in mean "*"|"*Delta*LFC*"|"))+
  theme_classic(base_size=7,base_family="Arial")+
  theme(plot.title=element_text(size=7.5,face="bold",colour="#222222"),plot.subtitle=element_text(size=5.8),axis.title=element_text(size=6.5),axis.text=element_text(size=6.3,colour="#243E49"),plot.margin=margin(4,8,3,5))
-# Common typography and axis geometry at final publication size.
 axis_style <- theme(axis.line=element_line(linewidth=.28,colour="#333333"),axis.ticks=element_line(linewidth=.28,colour="#333333"),axis.ticks.length=unit(2,"pt"),axis.text=element_text(size=6.4,colour="#333333"),axis.title=element_text(size=7,colour="#222222"),panel.grid=element_blank(),panel.grid.major=element_blank(),panel.grid.major.x=element_blank(),panel.grid.major.y=element_blank(),panel.grid.minor=element_blank(),plot.margin=margin(5,7,5,5))
 panel_b <- panel_b + axis_style
 panel_c <- panel_c + axis_style + scale_size_area(max_size=2.15,guide="none") + labs(x="RDKit-Morgan active fraction",y="CGP-Align active fraction")
@@ -315,7 +314,6 @@ pair_panel_new<-function(bases){
  axis_style+theme(strip.text=element_text(size=6),axis.title=element_text(size=6),axis.text=element_text(size=5.8),panel.spacing.x=unit(2,'mm'))
 }
 gain_panel<-gain_panel+theme(axis.title.y=element_text(size=6),axis.text=element_text(size=6),plot.title=element_text(size=6.5))
-# Arrange single-cell-line evidence before the cross-cell-line analyses.
 pair_panel <- ggplot()+
  annotation_custom(structure_grob(query_structure),xmin=.01,xmax=.48,ymin=.28,ymax=.96)+
  annotation_custom(structure_grob(retrieved_structure),xmin=.52,xmax=.99,ymin=.28,ymax=.96)+
@@ -325,7 +323,6 @@ pair_panel <- ggplot()+
  coord_cartesian(xlim=c(0,1),ylim=c(0,1.04),expand=FALSE)+
  theme_void()+theme(plot.margin=margin(4,8,4,5))
 panel_e <- wrap_elements(wrap_elements(full=ggplotGrob(pair_panel))+function_panel+plot_layout(widths=c(1.4,1)))
-# The shared method legend belongs only to the cross-cell-line curves (e,f).
 design<-'AAAAAABBBBBB
 CCCCCCCCCDDD
 HHHHHHHHHHHH

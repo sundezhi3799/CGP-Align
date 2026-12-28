@@ -30,7 +30,7 @@ def worker(seed):
  audit=json.loads((prior/'data/audit.json').read_text());audit['methods']['nyan']={'feature_sha256':sha(feature),'shape':list(x.shape),'source':'Official pretrained frozen NYAN posterior mean'}
  (prepared/'audit.json').write_text(json.dumps(audit,indent=2))
  cfg=json.loads((prior/'molformer_xl_recipe.json').read_text())
- cfg.update(structure_dim=64,data_dir=str(new),intrinsic_split_path=str(new/'splits_intrinsic_entity.json'),checkpoint_dir=str(job/'checkpoints'),log_dir=str(job/'logs'),run_name=f'R1_4_nyan_seed{seed}',device='cuda:0')
+ cfg.update(structure_dim=64,data_dir=str(new),intrinsic_split_path=str(new/'splits_intrinsic_entity.json'),checkpoint_dir=str(job/'checkpoints'),log_dir=str(job/'logs'),run_name=f'nyan_seed{seed}',device='cuda:0')
  assert cfg['epochs']==160 and cfg['batch_size']==512 and cfg['lambda_protein_profile']==0 and cfg['selection_metric']=='val_compound_to_profile_Recall@10'
  with CONFIG_LOCK:cmd=command_from_config('train_cgp_align_base_intrinsic',cfg)
  (job/'recipe.json').write_text(json.dumps(cfg,indent=2));(job/'command.json').write_text(json.dumps(cmd,indent=2))

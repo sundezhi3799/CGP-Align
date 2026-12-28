@@ -145,11 +145,11 @@ def stats(folds, n_boot, seed):
 
 def main():
     ap=argparse.ArgumentParser()
-    ap.add_argument('--toxric_dir',type=Path,default=Path('output/cgp_align/paper/raw_results/tox_np_mechanism/raw_download_probe/toxric/toxric_30_datasets'))
-    ap.add_argument('--main_dir',type=Path,default=Path('output/cgp_align/paper/raw_results/tox_np_mechanism/toxric22_fixed_extratrees_representation_benchmark'))
-    ap.add_argument('--atad5_dir',type=Path,default=Path('output/cgp_align/paper/raw_results/tox_np_mechanism/check_sr_atad5_extratrees_representation_benchmark'))
-    ap.add_argument('--nyan_cache',type=Path,default=Path('output/cgp_align/paper/raw_results/toxric_auto_search/pheno5_official_nyan_checkpoint_et_f5/official_nyan_latents_cache.npz'))
-    ap.add_argument('--output_dir',type=Path,default=Path('output/cgp_align/paper/manuscript_cgp_align_profile/supplementary_experiments/sr5_scaffold_split_v1'))
+    ap.add_argument('--toxric_dir',type=Path,default=Path('inputs/toxric'))
+    ap.add_argument('--main_dir',type=Path,default=Path('inputs/benchmark'))
+    ap.add_argument('--atad5_dir',type=Path,default=Path('inputs/atad5'))
+    ap.add_argument('--nyan_cache',type=Path,default=Path('inputs/official_nyan_latents_cache.npz'))
+    ap.add_argument('--output_dir',type=Path,default=Path('outputs/scaffold_split'))
     ap.add_argument('--seed',type=int,default=41); ap.add_argument('--n_splits',type=int,default=5); ap.add_argument('--n_estimators',type=int,default=160); ap.add_argument('--bootstrap',type=int,default=5000)
     a=ap.parse_args(); a.output_dir.mkdir(parents=True,exist_ok=True)
     main_idx=smiles_index(a.main_dir/'toxric_benchmark_unique_smiles.json'); atad5_idx=smiles_index(a.atad5_dir/'toxric_benchmark_unique_smiles.json'); nyan_idx,nyan_x=load_nyan(a.nyan_cache)

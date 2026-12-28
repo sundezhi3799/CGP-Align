@@ -280,7 +280,7 @@ plot_e <- plot_e_base + ggrepel::geom_label_repel(data = highlight_points,
  max.overlaps=Inf, seed=41, min.segment.length=0, segment.colour="#AAB7C1")
 
 
-# Matched representation benchmark. Summary statistics are computed on gpu80.
+# Matched representation benchmark.
 raw32 <- read_csv(file.path(source_dir,'relation_metrics32.csv'),show_col_types=FALSE)
 raw64 <- read_csv(file.path(source_dir,'relation_metrics64.csv'),show_col_types=FALSE)
 keep <- c('RDKit','RDKit-Morgan','Morgan2048','AtomPair2048','Avalon1024','NYAN','ChemBERTa','MoLFormer','NYAN+RDKit','ChemBERTa+RDKit','MoLFormer+RDKit','CGP-Align_ESM2','CGP-Align+RDKit_ESM2','CGP-Align_aligned','CGP-Align+RDKit_aligned')
@@ -337,7 +337,6 @@ plot_c <- ggplot(bc,aes(source,auprc,fill=method,group=method))+
  legend.spacing.x=unit(2,'mm'),legend.margin=margin(0,0,3,0))+
  guides(fill=guide_legend(nrow=3,byrow=TRUE))
 
-# Preserve the original data geometry; provide sufficient physical panel area.
 legend_plot <- plot_e + guides(colour=guide_legend(order=2,nrow=1,override.aes=list(linewidth=.75,alpha=1))) +
  theme(legend.direction="horizontal",legend.position="bottom",legend.box="vertical",legend.spacing.y=unit(1,"pt"),legend.margin=margin(0,0,0,0),legend.box.spacing=unit(0,"pt"))
 lg <- ggplotGrob(legend_plot)
