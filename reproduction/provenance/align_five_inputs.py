@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import torch,numpy as np
 from transformers import AutoModel,AutoTokenizer
-R=Path('/data3/sdz/projects/CGP-Align/revisions_R1_4_20261110/features')
+R=Path('../cgp-provenance/work/features')
 sets=json.loads((R/'smiles_sets_corrected.json').read_text())
 for method,mid in [('chemberta','DeepChem/ChemBERTa-77M-MTR'),('molformer_xl','ibm/MoLFormer-XL-both-10pct')]:
  z=np.load(R/(method+'.npz'));lookup=dict(zip(z['smiles'],z['features']))

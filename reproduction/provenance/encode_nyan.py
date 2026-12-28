@@ -3,8 +3,8 @@ os.environ.update(CUDA_VISIBLE_DEVICES='',TF_CPP_MIN_LOG_LEVEL='3',OMP_NUM_THREA
 import sys,json,time,logging,warnings,hashlib,argparse
 ap=argparse.ArgumentParser();ap.add_argument('--shard',type=int,default=0);ap.add_argument('--shards',type=int,default=1);args=ap.parse_args()
 from pathlib import Path
-ROOT=Path('/data3/sdz/projects/CGP-Align/revisions_R1_4_20261110');OUT=ROOT/'nyan';OUT.mkdir(exist_ok=True)
-OFF=Path('/home/sdz/projects/TMDiffusion/third_party/nyan_official');sys.path.insert(0,str(OFF))
+ROOT=Path('../cgp-provenance/work');OUT=ROOT/'nyan';OUT.mkdir(exist_ok=True)
+OFF=Path('../cgp-provenance/nyan_official');sys.path.insert(0,str(OFF))
 import numpy as np,tensorflow as tf
 tf.config.threading.set_intra_op_parallelism_threads(2);tf.config.threading.set_inter_op_parallelism_threads(1)
 tf.random.set_seed(41)
@@ -31,7 +31,7 @@ def encode(seq):
  mu,_,_=encoder.predict(loader.load(),steps=len(seq),verbose=0)
  status.assert_existing_objects_matched();assert np.isfinite(mu).all();return mu
 # Verify posterior mean against the existing toxicity cache before new inference.
-prior=Path('/data3/sdz/projects/TCM-Safety/toxric30_nyan_20261013/results/nyan_features.npz')
+prior=Path('../cgp-provenance/tox30/results/nyan_features.npz')
 with np.load(prior) as z:probe=encode(z['smiles'][:16]);err=float(abs(probe-z['NYAN_mean'][:16]).max())
 assert err<1e-5,err
 (OUT/'verification.json').write_text(json.dumps({'existing_cache_max_abs':err,'encoder':'official frozen 64D posterior mean','batch_size':1}))

@@ -23,11 +23,11 @@ if (is.na(file_arg)) {
   file_arg <- file.path("scripts", "make_figure5_toxicity_alert_complementarity.R")
 }
 out_root <- normalizePath(file.path(dirname(normalizePath(file_arg, winslash = "/", mustWork = TRUE)), ".."), winslash = "/", mustWork = TRUE)
-output_args <- commandArgs(trailingOnly=TRUE)
-out_dir <- if(length(output_args)) output_args[1] else file.path(out_root, "figures")
+cli <- commandArgs(trailingOnly=TRUE)
+out_dir <- if(length(cli)) cli[1] else file.path(out_root, "figures")
 src_out <- file.path(out_root, "source_data")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create(src_out, recursive = TRUE, showWarnings = FALSE)
+stopifnot(dir.exists(src_out))
 
 pal <- c(
   ink = "#17212E",

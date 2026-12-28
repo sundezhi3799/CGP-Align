@@ -2,8 +2,8 @@ import os,sys,json,time,hashlib,subprocess,threading
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np,pandas as pd
-ROOT=Path('/data3/sdz/projects/CGP-Align/revisions_R1_4_20261110')
-CODE=Path('/data3/sdz/cgp_align_final_arch_code_20260920')
+ROOT=Path('../cgp-provenance/work')
+CODE=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(CODE/'tools'),str(CODE/'scripts'),str(CODE)]
 from run_strict_seed import command_from_config
 CONFIG_LOCK=threading.Lock()
@@ -25,7 +25,7 @@ np.save(ROOT/'nyan/compound_structure_features.npy',x)
 def worker(seed):
  job=out/f'seed{seed}';job.mkdir(exist_ok=True);prepared=job/'data';prepared.mkdir(exist_ok=True)
  if (job/'complete.json').exists():return seed
- prior=Path('/data3/sdz/cgp_align_matched_20260919')/f'seed{seed}'
+ prior=Path('../cgp-provenance/matched')/f'seed{seed}'
  for p in (prior/'data').iterdir():
   if p.name=='audit.json':continue
   dest=prepared/p.name
@@ -50,7 +50,7 @@ def worker(seed):
  if not (logpath.exists() and 'Saved checkpoint to ' in logpath.read_text()):
   with logpath.open('x') as log:subprocess.run(cmd,env=env,cwd=CODE,stdout=log,stderr=subprocess.STDOUT,check=True)
  checkpoint=job/'checkpoints'/cfg['run_name']/'best_model.pt'
- cmd=[sys.executable,str(ROOT/'eval_nyan_matched.py'),'--prepared',str(prepared),'--checkpoint',str(checkpoint),'--method','nyan','--output',str(job/'evaluation'),'--aggregation','mean_encoded','--replicate-data',f'/data3/sdz/cgp_align_strict_20260918/seed{seed}/data/compound']
+ cmd=[sys.executable,str(Path(__file__).with_name('eval_nyan_matched.py')),'--prepared',str(prepared),'--checkpoint',str(checkpoint),'--method','nyan','--output',str(job/'evaluation'),'--aggregation','mean_encoded','--replicate-data',f'../cgp-provenance/prepared/seed{seed}/data/compound']
  with (job/'evaluate.log').open('x') as log:subprocess.run(cmd,env=env,cwd=CODE,stdout=log,stderr=subprocess.STDOUT,check=True)
  (job/'complete.json').write_text(json.dumps({'seed':seed,'checkpoint_sha256':sha(checkpoint)}));print('SEED_COMPLETE',seed,flush=True)
  return seed

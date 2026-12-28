@@ -4,9 +4,9 @@ os.environ['CUDA_VISIBLE_DEVICES']='0'
 os.environ['OMP_NUM_THREADS']='4'
 from pathlib import Path
 import numpy as np,pandas as pd,torch,json,hashlib
-R=Path('/data3/sdz/projects/CGP-Align/revisions_R1_4_20261110')
+R=Path('../cgp-provenance/work')
 O=R/'layout_refresh/hidden';O.mkdir(parents=True,exist_ok=True)
-M=Path('/data3/sdz/cgp_align_matched_20260919/seed41/data')
+M=Path('../cgp-provenance/matched/seed41/data')
 old=R/'publication/figure3/source_data/figure3h_hidden_phenotype_neighbour_recovery.csv'
 audit=json.loads((M/'audit.json').read_text())
 rows=np.asarray(json.loads((M/'morgan/splits_intrinsic_entity.json').read_text())['compound']['test'])

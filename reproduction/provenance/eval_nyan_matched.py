@@ -6,7 +6,7 @@ import sys
 import numpy as np
 import pandas as pd
 import torch
-ROOT = Path('/data3/sdz/cgp_align_final_arch_code_20260920')
+ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'scripts'), str(ROOT / 'tools')]
 from cgp_align.checkpoint_io import load_checkpoint
 from cgp_align.matched_retrieval import evaluate

@@ -110,11 +110,12 @@ The download is about 476 MB and includes the seed-41 epoch-120 model, its branc
 
 ## Current benchmarks and figures
 
-The [reproduction guide](reproduction/README.md) provides the current Figure 3–6
-source data and R scripts, 30-endpoint nested-scaffold toxicity benchmark,
-source-held-out compound–gene comparison, and added ChemBERTa, MoLFormer and
-NYAN results. Prepared inputs and per-file checksums are supplied in the
-[benchmark-inputs release](https://github.com/sundezhi3799/CGP-Align/releases/tag/benchmark-inputs-20261112).
+The [reproduction guide](reproduction/README.md) covers Figures 3–6 and
+Supplementary Figures S5–S10. It includes cross-batch and cross-source
+replicate retrieval, compound- and gene-held-out relation prediction,
+encoder overlap, toxicity and PRISM analyses. Plotting uses the supplied
+tables and requires no model download. Refitting the relation classifiers
+uses the [benchmark inputs](https://github.com/sundezhi3799/CGP-Align/releases/tag/benchmark-inputs-20261112).
 
 Use a separate downstream environment:
 

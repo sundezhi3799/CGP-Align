@@ -5,7 +5,6 @@ suppressPackageStartupMessages({
   library(ggplot2)
   library(dplyr)
   library(tidyr)
-  # CSV input uses base R in the server environment.
   library(patchwork)
   library(scales)
 })
@@ -15,6 +14,7 @@ write_csv <- function(x, file, ...) write.csv(x, file, row.names = FALSE, na = "
 cli <- commandArgs(trailingOnly = TRUE)
 script_arg <- grep("^--file=", commandArgs(), value = TRUE)[1]
 base_dir <- dirname(normalizePath(sub("^--file=", "", script_arg), winslash = "/"))
+source(file.path(dirname(base_dir), "render.R"))
 source_dir <- file.path(base_dir, "source_data")
 figure_dir <- if (length(cli) >= 1) cli[1] else file.path(base_dir, "exports")
 font_family <- if (length(cli) >= 2) cli[2] else "Arial"
@@ -337,7 +337,7 @@ p_a <- ggplot(dir_summary, aes(y = direction, x = mean, colour = route)) +
         plot.margin = margin(5, 12, 5, 5))
 
 # d. Intrinsic full-gallery enrichment -----------------------------------------
-full <- read_csv(file.path(source_dir, "figureS5_controls.csv"),
+full <- read_csv(file.path(source_dir, "figureS3_controls.csv"),
                  show_col_types = FALSE) %>%
   filter(candidate_setting == "full gallery", metric == "Recall@10") %>%
   mutate(
@@ -506,16 +506,7 @@ save_pub <- function(plot, prefix, width_mm = 183, height_mm = 142, dpi = 600) {
   svglite::svglite(paste0(prefix, ".svg"), width = w, height = h, bg = "white")
   print(plot)
   invisible(dev.off())
-  converter <- Sys.getenv("RSVG_CONVERT", Sys.which("rsvg-convert"))
-  stopifnot(file.exists(converter))
-  status <- system2(converter, c("--format=pdf", "--output", shQuote(paste0(prefix, ".pdf")),
-                               shQuote(paste0(prefix, ".svg"))), env = "LD_LIBRARY_PATH=")
-  stopifnot(status == 0)
-  # Preview and TIFF are rendered from the same SVG as the PDF.
-  status <- system2(converter, c("--format=png", "--dpi-x", dpi, "--dpi-y", dpi,
-                               "--output", shQuote(paste0(prefix, ".png")),
-                               shQuote(paste0(prefix, ".svg"))), env = "LD_LIBRARY_PATH=")
-  stopifnot(status == 0)
+  render_svg(prefix, c(x=dpi, x_preview=180))
   raster <- png::readPNG(paste0(prefix, ".png"))
   ragg::agg_tiff(paste0(prefix, ".tiff"), width=ncol(raster), height=nrow(raster),
                  units="px", res=dpi, compression="lzw", background="white")
@@ -525,8 +516,6 @@ save_pub <- function(plot, prefix, width_mm = 183, height_mm = 142, dpi = 600) {
 save_pub(fig, out_prefix, width_mm = 183, height_mm = 188, dpi = 600)
 
 save_pub(p_pca_a + p_pca_b, file.path(figure_dir,"figure3_AB"), width_mm=183,height_mm=66,dpi=300)
-converter <- Sys.getenv("RSVG_CONVERT", Sys.which("rsvg-convert"))
-stopifnot(system2(converter,c("--format=png","--dpi-x","180","--dpi-y","180","--output",shQuote(file.path(figure_dir,"figure3_preview.png")),shQuote(paste0(out_prefix,".svg"))),env="LD_LIBRARY_PATH=")==0)
 write_csv(bind_rows(latent_entity,latent_profile_cloud),file.path(figure_dir,"displayed_pca_points.csv"))
 
 message("Wrote Figure 3 to: ", out_prefix)

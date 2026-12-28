@@ -1,11 +1,12 @@
 source(file.path(dirname(sub('^--file=','',grep('^--file=',commandArgs(),value=TRUE)[1])),'base.R'))
+source(file.path(dirname(out_root), "render.R"))
 summary_dir <- file.path(out_root,'..','summary')
 ep <- read_csv(file.path(summary_dir,'tox30_all_endpoint_metrics.csv'))
 methods <- c('RDKit','NYAN_mean','ChemBERTa','MoLFormer','CGP','NYAN_mean_RDKit','ChemBERTa_RDKit','MoLFormer_RDKit','CGP_RDKit')
 labels <- c('RDKit','NYAN','ChemBERTa','MoLFormer','CGP-Align','NYAN + RDKit','ChemBERTa + RDKit','MoLFormer + RDKit','CGP-Align + RDKit')
 names(labels)<-methods
 cols <- setNames(c('#9AA6B2','#128A7D','#9B83BF','#7353A2','#0B4C78','#78B8A9','#C4B1D5','#A697BF','#673C8F'),methods)
-ids <- unique(read_csv(file.path(src_out,'Supplementary_Table_9.csv'))$target)
+ids <- unique(read_csv(file.path(src_out,'Supplementary_Table_6.csv'))$target)
 ids <- c(ids[16:30],ids[1:15])
 heat30 <- function(endpoints,metric='AP'){
  dd<-ep %>% filter(target %in% endpoints) %>% group_by(target) %>% mutate(best=.data[[metric]]==max(.data[[metric]])) %>% ungroup() %>% mutate(target=factor(target,levels=endpoints),method=factor(method,levels=rev(methods)))
@@ -75,12 +76,11 @@ panels<-list(bars30(ids[1:15],TRUE),bars30(ids[16:30]),mean_bars(),compact_pairs
 fig<-wrap_plots(lapply(seq_along(panels),function(i)tagged(panels[[i]],i)),design='AAAAAAAAAA\nBBBBBBBBBB\nCCCCDDDDDD\nEEEEEFFFFF',heights=c(1.3,1.05,1.15,1.05))
 export<-function(p,name,w=183,h=215){
  prefix<-file.path(out_dir,name);svglite::svglite(paste0(prefix,'.svg'),width=w/25.4,height=h/25.4);print(p);dev.off()
- converter<-Sys.getenv('RSVG_CONVERT', Sys.which('rsvg-convert'))
- for(fmt in c('pdf','png')){opts<-c(paste0('--format=',fmt),'--output',shQuote(paste0(prefix,'.',fmt)));if(fmt=='png')opts<-c(opts,'--dpi-x','300','--dpi-y','300');stopifnot(system2(converter,c(opts,shQuote(paste0(prefix,'.svg'))),env='LD_LIBRARY_PATH=')==0)}
+ render_svg(prefix, c(x=300))
 }
 export(fig,'Figure_5')
-export(tagged(distribution('AUROC'),1)/tagged(paired('AUROC'),2),'Supplementary_Figure_S6',183,130)
-export(tagged(heat30(ids[1:15],'AUROC'),1)/tagged(heat30(ids[16:30],'AUROC'),2),'Supplementary_Figure_S7',183,135)
+export(tagged(distribution('AUROC'),1)/tagged(paired('AUROC'),2),'Supplementary_Figure_S9',183,130)
+export(tagged(heat30(ids[1:15],'AUROC'),1)/tagged(heat30(ids[16:30],'AUROC'),2),'Supplementary_Figure_S10',183,135)
 stopifnot(nrow(ep)==270,nrow(five)==40,all(table(ep$method)==30))
 write.csv(ep,file.path(out_dir,'Figure5_30_endpoint_metrics.csv'),row.names=FALSE)
 write.csv(five,file.path(out_dir,'Figure5_five_endpoint_metrics.csv'),row.names=FALSE)

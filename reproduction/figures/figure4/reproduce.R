@@ -3,6 +3,7 @@ write_csv <- function(x,file) write.csv(x,file,row.names=FALSE,na='')
 all_args <- commandArgs(trailingOnly=FALSE)
 script_path <- sub('^--file=', '', all_args[grepl('^--file=', all_args)][1])
 base_dir <- dirname(normalizePath(script_path,winslash='/',mustWork=TRUE))
+source(file.path(dirname(base_dir), "render.R"))
 suppressPackageStartupMessages({
   library(ggplot2)
   library(dplyr)
@@ -46,7 +47,7 @@ theme_fig <- function(base_size = 7.6) {
       axis.title = element_text(size = base_size * 1.02, colour = ink),
       legend.title = element_text(size = base_size * 0.90, colour = ink),
       legend.text = element_text(size = base_size * 0.86, colour = ink),
-      panel.grid.major = element_line(linewidth = 0.12, colour = grid_col),
+      panel.grid.major = element_line(linewidth = 0.16, colour = grid_col),
       panel.grid.minor = element_blank(),
       plot.tag = element_text(
         face = "bold",
@@ -101,7 +102,7 @@ plot_a_top <- ggplot(up_intersections, aes(x = pattern_id, y = intersection_edge
     expand = expansion(mult = c(0, 0.22)),
     labels = function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
   ) +
-  labs(x = NULL, y = "Intersection edges") +
+  labs(x = NULL, y = "Edges") +
   theme_fig(7.1) +
   theme(
     axis.text.x = element_blank(),
@@ -170,138 +171,15 @@ plot_b <- ggplot(lift_df, aes(y = name, x = mean_lift50)) +
   theme_fig(7.3) +
   theme(panel.grid.major.y = element_blank(), plot.margin = margin(6, 4, 3, 5))
 
-coords <- read_csv(
-  file.path(source_dir, "figureS9_pca_coordinates.csv"),
-  show_col_types = FALSE
-) %>%
-  mutate(entity_type = factor(entity_type, levels = c("Compound", "Gene")))
-
-link_coords <- read_csv(
-  file.path(source_dir, "figureS9_pca_links.csv"),
-  show_col_types = FALSE
-) %>%
-  mutate(source_name = factor(source_name, levels = source_levels))
-
-highlight_points <- bind_rows(
-  link_coords %>%
-    transmute(entity_type = "Compound", entity_id = compound_id, label = compound_short_name, pca_x = compound_x, pca_y = compound_y),
-  link_coords %>%
-    transmute(entity_type = "Gene", entity_id = gene_symbol, label = gene_symbol, pca_x = gene_x, pca_y = gene_y)
-) %>%
-  distinct(entity_type, entity_id, label, pca_x, pca_y) %>%
-  mutate(entity_type = factor(entity_type, levels = c("Compound", "Gene")))
-
-pc1_var <- unique(coords$pc1_var)[1]
-pc2_var <- unique(coords$pc2_var)[1]
-
-plot_e_base <- ggplot() +
-  geom_hline(yintercept = 0, linewidth = 0.23, colour = grid_col) +
-  geom_vline(xintercept = 0, linewidth = 0.23, colour = grid_col) +
-  geom_point(
-    data = coords %>% filter(entity_type == "Compound"),
-    aes(x = pca_x, y = pca_y),
-    shape = 21,
-    fill = bg_cols["Compound"],
-    size = 0.54,
-    stroke = 0.035,
-    colour = "white",
-    alpha = 0.62,
-    show.legend = FALSE
-  ) +
-  geom_point(
-    data = coords %>% filter(entity_type == "Gene"),
-    aes(x = pca_x, y = pca_y),
-    shape = 24,
-    fill = bg_cols["Gene"],
-    size = 0.56,
-    stroke = 0.035,
-    colour = "white",
-    alpha = 0.64,
-    show.legend = FALSE
-  ) +
-  geom_point(
-    data = highlight_points,
-    aes(x = pca_x, y = pca_y, shape = entity_type, fill = entity_type),
-    size = 2.4,
-    stroke = 0.48,
-    colour = "white"
-  ) +
-  scale_shape_manual(values = c(Compound = 21, Gene = 24), name = "Entity") +
-  scale_fill_manual(values = entity_cols, name = "Entity") +
-  scale_colour_manual(values = source_cols, name = "Database") +
-  scale_x_continuous(expand = expansion(mult = c(0.04, 0.06))) +
-  scale_y_continuous(expand = expansion(mult = c(0.04, 0.06))) +
-  labs(
-    x = paste0("PC1 (", sprintf("%.1f", 100 * pc1_var), "%)"),
-    y = paste0("PC2 (", sprintf("%.1f", 100 * pc2_var), "%)")
-  ) +
-  coord_fixed(ratio=1, clip="on") +
-  theme_fig(7.4) +
-  theme(
-
-    legend.position = "bottom",
-    legend.box = "vertical", legend.direction="horizontal",
-    legend.box.spacing = unit(0.3, "mm"),
-    legend.key.height = unit(3.0, "mm"),
-    legend.key.width = unit(5.6, "mm"),
-    plot.margin = margin(3, 3, 2, 3)
-  ) +
-  guides(
-    fill = "none",
-    shape = guide_legend(
-      order = 1,
-      override.aes = list(fill = unname(entity_cols), colour = "white", size = 2.25, alpha = 1)
-    ),
-    colour = guide_legend(order = 2, nrow=2, byrow=TRUE, override.aes = list(linewidth = 0.75, alpha = 1))
-  ) +
-  panel_tag("e", size = 4.2)
-
-for (source_i in source_levels) {
-  source_data <- link_coords %>% filter(source_name == source_i)
-  if (nrow(source_data) == 0) next
-  curve_i <- unique(source_data$source_curve)
-  curve_i <- curve_i[!is.na(curve_i)][1]
-  if (length(curve_i) == 0) curve_i <- 0
-  plot_e_base <- plot_e_base +
-    geom_curve(
-      data = source_data,
-      aes(x = compound_x, y = compound_y, xend = gene_x, yend = gene_y, colour = source_name),
-      curvature = curve_i,
-      linewidth = 0.40,
-      alpha = 0.90,
-      lineend = "round"
-    )
-}
-
-plot_e <- plot_e_base + ggrepel::geom_label_repel(data = highlight_points,
- aes(x=pca_x,y=pca_y,label=label), colour=ink, size=2.2, family=font_family,
- fill="white", linewidth=0.08, label.padding=unit(0.06,"lines"), label.r=unit(0.03,"lines"), box.padding=0.35, point.padding=0.15,
- max.overlaps=Inf, seed=41, min.segment.length=0, segment.colour="#AAB7C1")
-
-
-# Matched representation benchmark. Summary statistics are computed on gpu80.
-raw32 <- read_csv(file.path(source_dir,if(file.exists(file.path(source_dir,'metrics32_internal.csv'))) 'metrics32_internal.csv' else 'relation_metrics32.csv'),show_col_types=FALSE)
-raw64 <- read_csv(file.path(source_dir,if(file.exists(file.path(source_dir,'metrics64_internal.csv'))) 'metrics64_internal.csv' else 'relation_metrics64.csv'),show_col_types=FALSE)
+raw32 <- read_csv(file.path(source_dir,'relation_metrics32.csv'),show_col_types=FALSE)
 keep <- c('RDKit','RDKit-Morgan','Morgan2048','AtomPair2048','Avalon1024','NYAN','ChemBERTa','MoLFormer','NYAN+RDKit','ChemBERTa+RDKit','MoLFormer+RDKit','CGP-Align_ESM2','CGP-Align+RDKit_ESM2','CGP-Align_aligned','CGP-Align+RDKit_aligned')
 raw32 <- raw32 %>% filter(method %in% keep) %>% mutate(dimension=32)
-raw64 <- raw64 %>% filter(method %in% keep) %>% mutate(dimension=64)
-all <- bind_rows(raw32,raw64)
+all <- raw32
 sm <- all %>% group_by(dimension,graph,source,method) %>% summarise(ap_sd=sd(auprc),auc_sd=sd(auroc),auprc=mean(auprc),auroc=mean(auroc),.groups='drop')
 overall <- sm %>% group_by(dimension,graph,method) %>% summarise(auprc=mean(auprc),auroc=mean(auroc),.groups='drop')
 order <- c('CGP-Align+RDKit_ESM2','CGP-Align_ESM2','MoLFormer+RDKit','ChemBERTa+RDKit','NYAN+RDKit','MoLFormer','ChemBERTa','NYAN','RDKit-Morgan','RDKit','Morgan2048','AtomPair2048','Avalon1024')
 labels <- setNames(c('CGP-Align + RDKit','CGP-Align','MoLFormer + RDKit','ChemBERTa + RDKit','NYAN + RDKit','MoLFormer','ChemBERTa','NYAN','RDKit-Morgan','RDKit','Morgan','AtomPair','Avalon'),order)
 src <- setNames(source_levels,tolower(source_levels))
-heat <- function(dim,metric,tag){
- dat <- sm %>% filter(dimension==dim,method %in% order) %>% mutate(value=.data[[metric]],method=factor(method,levels=rev(order)),source=factor(src[source],levels=source_levels),graph=factor(graph,levels=c('broad','strict'),labels=c('Broad relations','Target-related relations'))) %>% group_by(graph,source) %>% mutate(best=value==max(value)) %>% ungroup()
- ggplot(dat,aes(source,method,fill=value))+geom_tile(colour='white',linewidth=.3)+
- geom_tile(data=filter(dat,best),fill=NA,colour='#263542',linewidth=.45)+
- geom_text(aes(label=sprintf('%.3f',value),fontface=ifelse(best,'bold','plain')),size=2.15,family=font_family,colour='#172A36')+
- facet_grid(~graph)+scale_y_discrete(labels=labels)+scale_x_discrete(position='top',labels=c('DGIdb','DrugRep','Hetionet','OpenBioLink','PharMeBINet'))+
- scale_fill_gradient(low='#F5F8F9',high='#76B7B2',limits=c(.48,.82),name=ifelse(metric=='auprc','AUPRC','AUROC'))+
- labs(x=NULL,y=NULL,tag=tag)+theme_fig(7.2)+theme(axis.line=element_blank(),axis.ticks=element_blank(),panel.grid=element_blank(),axis.text.x=element_text(size=5.7,angle=20,hjust=0),axis.text.y=element_text(size=6.7),strip.background=element_blank(),strip.text=element_text(size=7.4,face='bold'),legend.position='right',legend.key.height=unit(4,'mm'),legend.key.width=unit(2.5,'mm'),legend.text=element_text(size=6),legend.title=element_text(size=6.5),panel.spacing=unit(3,'mm'),plot.margin=margin(4,3,4,4))
-}
-
-# Same source-held-out AP values; bars summarize three repeats, errors are sample SD.
 bar_order <- c('RDKit','RDKit-Morgan','Morgan2048','AtomPair2048','Avalon1024',
  'NYAN','ChemBERTa','MoLFormer','CGP-Align_ESM2',
  'NYAN+RDKit','ChemBERTa+RDKit','MoLFormer+RDKit','CGP-Align+RDKit_ESM2')
@@ -316,7 +194,7 @@ bp <- position_dodge(width=.88)
 plot_c <- ggplot(bc,aes(source,auprc,fill=method,group=method))+
  geom_col(position=bp,width=.84)+
  geom_errorbar(aes(ymin=auprc-ap_sd,ymax=auprc+ap_sd),position=bp,width=.22,linewidth=.18,colour='#39434B')+
- geom_point(aes(y=auprc+ap_sd+.025,alpha=best),position=bp,shape=25,size=1.1,fill='#17212E',colour='#17212E',stroke=.15,show.legend=FALSE)+
+ geom_point(aes(y=auprc+ap_sd+.025,alpha=best),position=bp,shape=25,size=1.1,fill='#17212E',colour='#17212E',stroke=.22,show.legend=FALSE)+
  scale_alpha_manual(values=c('TRUE'=1,'FALSE'=0),guide='none')+
  scale_fill_manual(values=bar_cols,breaks=bar_order,labels=labels[bar_order],drop=FALSE)+
  facet_grid(~graph)+
@@ -331,38 +209,74 @@ plot_c <- ggplot(bc,aes(source,auprc,fill=method,group=method))+
  guides(fill=guide_legend(nrow=3,byrow=TRUE))
 
 # Preserve the original data geometry; provide sufficient physical panel area.
-legend_plot <- plot_e + guides(colour=guide_legend(order=2,nrow=1,override.aes=list(linewidth=.75,alpha=1))) +
- theme(legend.direction="horizontal",legend.position="bottom",legend.box="vertical",legend.spacing.y=unit(1,"pt"),legend.margin=margin(0,0,0,0),legend.box.spacing=unit(0,"pt"))
-lg <- ggplotGrob(legend_plot)
-ids <- grep("guide-box",lg$layout$name)
-ids <- ids[!vapply(lg$grobs[ids],inherits,logical(1),"zeroGrob")]
-legend_panel <- wrap_elements(full=lg$grobs[[ids[1]]])
-plot_e <- plot_e + theme(legend.position="none")
 plot_a_top <- plot_a_top + scale_x_continuous(limits=c(.5,11.9),breaks=1:10,expand=c(0,0))
 plot_a_bottom <- plot_a_bottom + scale_x_continuous(limits=c(.5,11.9),breaks=1:10,labels=paste0('I',1:10),expand=c(0,0))
 plot_a <- plot_a_top / plot_a_bottom + plot_layout(heights=c(.58,.42))
 plot_c <- plot_c + facet_wrap(~graph,ncol=1) + theme(legend.margin=margin(0,0,2,0))
-figure4 <- ((plot_a|plot_b)+plot_layout(widths=c(1.1,1))) / plot_c + plot_layout(heights=c(79,101))
-supp9 <- (plot_e+labs(tag=NULL)) / legend_panel + plot_layout(heights=c(168,12))
-supp <- heat(32,'auroc','a')/heat(64,'auprc','b')/heat(64,'auroc','c')+plot_layout(heights=c(1,1,1))
+cold <- read_csv(file.path(source_dir,"metrics.csv"))
+base <- raw32 %>% filter(method %in% order) %>% mutate(scenario='original')
+combined <- bind_rows(base,cold)
+stopifnot(nrow(combined)==1560,all(table(combined$scenario,combined$graph,combined$source,combined$method)==3))
+rows <- combined %>% group_by(scenario,graph,method,seed) %>% summarise(ap=mean(auprc),.groups='drop') %>%
+ group_by(scenario,graph,method) %>% summarise(value=mean(ap),sd=sd(ap),.groups='drop') %>%
+ group_by(scenario,graph) %>% mutate(best=value==max(value)) %>% ungroup()
+stopifnot(nrow(rows)==104,sum(rows$best)==8)
+write_csv(rows,file.path(figure_dir,'overall_means.csv'))
+# Source-specific absolute performance and descriptive within-source differences
+sc <- c(compound='Cold compound',gene='Cold gene',unseen='Encoder-unseen compounds')
+g <- c(broad='Broad relations',strict='Target-related relations')
+ss <- combined %>% filter(scenario!='original') %>% group_by(scenario,graph,method,source) %>% summarise(ap=mean(auprc),sd=sd(auprc),.groups='drop')
+stopifnot(nrow(ss)==390)
+mm <- rows %>% filter(scenario!='original') %>% transmute(scenario,graph,method,ap=value,sd,source='mean')
+stopifnot(max(abs(inner_join(mm,rows,by=c('scenario','graph','method')) %>% with(ap-value)))<1e-12)
+dat <- bind_rows(ss,mm) %>% group_by(graph,scenario,source) %>% mutate(delta=ap-ap[method=='RDKit']) %>% ungroup() %>% mutate(graph=factor(graph,levels=names(g),labels=g),scenario=factor(scenario,levels=names(sc),labels=sc),y=7-match(source,c(names(src),'mean')))
+write_csv(dat,file.path(figure_dir,'source_estimates.csv'))
+main <- c('RDKit',order[2],order[1])
+dots <- filter(dat,method %in% main) %>% mutate(yy=y+c(.29,0,-.29)[match(method,main)])
+dots <- dots %>% mutate(lo=ap-sd,hi=ap+sd)
+stopifnot(nrow(dots)==108,min(dots$lo)>.48,max(dots$hi)<.75)
+write_csv(dots,file.path(figure_dir,'panel_d.csv'))
+fac <- facet_grid(graph~scenario)
+style <- theme_fig(7.2)+theme(strip.background=element_blank(),strip.text=element_text(face='bold',size=7.1,colour=ink),strip.text.y=element_text(size=6.1,margin=margin(0,1,0,1)),panel.grid.major.y=element_blank(),panel.grid.major.x=element_line(colour=grid_col,linewidth=.2),axis.line.y=element_blank(),axis.ticks.y=element_blank(),axis.text.y=element_text(size=6.6,colour=ink),legend.position='top',legend.margin=margin(0,0,1,0),legend.text=element_text(size=6.7),legend.key.height=unit(3,'mm'),panel.spacing=unit(3,'mm'),plot.margin=margin(6,4,3,4))
+plot_d <- ggplot(dots)+fac+
+ annotate('rect',xmin=-Inf,xmax=Inf,ymin=.5,ymax=1.5,fill='#EDF2F5')+
+ geom_hline(yintercept=seq(1.5,5.5,1),colour='#F1F4F7',linewidth=.14)+
+ geom_errorbar(aes(xmin=lo,xmax=hi,y=yy,colour=method),orientation='y',width=.23,linewidth=.28,show.legend=FALSE)+
+ geom_point(aes(x=ap,y=yy,colour=method,shape=method),size=.91,stroke=.19)+
+ scale_colour_manual(NULL,values=bar_cols[main],breaks=main,labels=labels[main])+
+ scale_shape_manual(NULL,values=setNames(c(15,17,16),main),breaks=main,labels=labels[main])+
+ scale_y_continuous(NULL,breaks=6:1,labels=c(source_levels,'Mean'),limits=c(.5,6.5),expand=c(0,0))+
+ scale_x_continuous('AUPRC',breaks=seq(.5,.75,.05),limits=c(.48,.76),expand=c(0,0))+
+ labs(tag='d')+style+theme(axis.text.y=element_text(size=7),axis.text.x=element_text(size=6.8),legend.text=element_text(size=7),legend.key.width=unit(4,'mm'))+guides(shape=guide_legend(override.aes=list(size=1.55)))
+separate <- function(p){
+ t <- ggplotGrob(p)
+ cols <- sort(unique(t$layout$l[grepl('^panel-',t$layout$name)]))
+ stopifnot(length(cols)==3)
+ j <- cols[3]-1
+ t$widths[j] <- unit(7,'mm')
+ panels <- t$layout[grepl('^panel-|^strip-t',t$layout$name),]
+ gtable::gtable_add_grob(t,segmentsGrob(.5,0,.5,1,gp=gpar(col='#BCC8D0',lwd=.8)),t=min(panels$t),b=max(panels$b),l=j)
+}
+figure4 <- ((plot_a|plot_b)+plot_layout(widths=c(1.1,1))) / plot_c / wrap_elements(full=separate(plot_d)) + plot_layout(heights=c(49,63,88))
+detail <- filter(dat,method!='RDKit') %>% mutate(method=factor(method,levels=rev(setdiff(order,'RDKit'))),yy=as.numeric(method)+(ifelse(source=='mean',0,c(-3,-2,-1,1,2)[match(source,names(src))]))*.148)
+plot_detail <- ggplot(detail)+fac+
+ geom_hline(yintercept=seq(1.5,11.5,1),colour='#E9EFF4',linewidth=.2)+
+ geom_vline(xintercept=0,colour='#62707A',linewidth=.35,linetype=2)+
+ geom_point(data=filter(detail,source!='mean'),aes(delta,yy,colour=source),size=.92)+
+ geom_point(data=filter(detail,source=='mean'),aes(delta,yy,colour=source),shape=18,size=1.47)+
+ scale_colour_manual(NULL,values=c(setNames(source_cols,names(src)),mean='#13232D'),breaks=c(names(src),'mean'),labels=c(source_levels,'Mean'),guide=guide_legend(nrow=1,override.aes=list(shape=c(rep(16,5),18),size=c(rep(1.6,5),2.3))))+
+ scale_x_continuous('\u0394AUPRC relative to RDKit',breaks=seq(-.08,.08,.02))+
+ scale_y_continuous(NULL,breaks=1:12,labels=labels[levels(detail$method)],expand=expansion(add=.58))+style+theme(axis.text.x=element_text(size=6))
+
 export <- function(p,name,h){
  prefix <- file.path(figure_dir,name)
  svglite::svglite(paste0(prefix,'.svg'),width=183/25.4,height=h/25.4,bg='white')
  print(p);invisible(dev.off())
- converter <- Sys.getenv('RSVG_CONVERT',Sys.which('rsvg-convert'))
- stopifnot(file.exists(converter))
- convert <- function(ext,dpi=NULL,suffix=''){
-  args <- c(paste0('--format=',ext),'--output',shQuote(paste0(prefix,suffix,'.',ext)))
-  if(!is.null(dpi)) args <- c(args,'--dpi-x',dpi,'--dpi-y',dpi)
-  status <- system2(converter,c(args,shQuote(paste0(prefix,'.svg'))),env='LD_LIBRARY_PATH=')
-  stopifnot(status==0)
- }
- convert('pdf');convert('png',600);convert('png',180,'_preview')
+ render_svg(prefix, c(x=600, x_preview=180, x_word=120))
  raster <- png::readPNG(paste0(prefix,'.png'))
  ragg::agg_tiff(paste0(prefix,'.tiff'),width=ncol(raster),height=nrow(raster),units='px',res=600,compression='lzw',background='white')
  grid::grid.raster(raster,interpolate=FALSE);invisible(dev.off())
 }
-export(figure4,'Figure_4',180)
-export(supp,'Supplementary_Figure_S8',185)
-export(supp9,'Supplementary_Figure_S9',180)
-writeLines(capture.output(sessionInfo()),file.path(figure_dir,'sessionInfo.txt'))
+export(figure4,'Figure_4',200)
+
+export(wrap_elements(full=separate(plot_detail)),'Supplementary_Figure_S8',210)

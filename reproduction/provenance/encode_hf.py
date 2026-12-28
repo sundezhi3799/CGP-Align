@@ -6,13 +6,13 @@ import sys,json,hashlib,time
 from pathlib import Path
 import numpy as np,pandas as pd,torch
 from transformers import AutoModel,AutoTokenizer
-ROOT=Path('/data3/sdz/projects/CGP-Align/revisions_R1_4_20261110')
+ROOT=Path('../cgp-provenance/work')
 OUT=ROOT/'features';OUT.mkdir(exist_ok=True)
-BASE=Path('/data3/sdz/cgp_align_completion_release_20260921/inputs')
-MATCH=Path('/data3/sdz/cgp_align_matched_20260919/seed41/data')
+BASE=Path('../cgp-provenance/downstream/inputs')
+MATCH=Path('../cgp-provenance/matched/seed41/data')
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 sets={}
-sets['tox30']=np.load('/data3/sdz/projects/TCM-Safety/toxric30_nyan_20261013/inputs/features.npz')['smiles'].astype(str).tolist()
+sets['tox30']=np.load('../cgp-provenance/tox30/inputs/features.npz')['smiles'].astype(str).tolist()
 sets['prism']=pd.read_csv(BASE/'prism/prism_cgp_overlap_compounds.csv').canonical_smiles.astype(str).tolist()
 from rdkit import Chem,RDLogger
 RDLogger.DisableLog('rdApp.*')

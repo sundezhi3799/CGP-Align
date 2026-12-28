@@ -1,13 +1,14 @@
 all_args <- commandArgs(trailingOnly=FALSE)
 script_path <- sub('^--file=', '', all_args[grepl('^--file=', all_args)][1])
 base_dir <- dirname(normalizePath(script_path,winslash='/',mustWork=TRUE))
+source(file.path(dirname(base_dir), "render.R"))
 # Figure 6. Run from the repository root.
 # Rscript scripts/plot_figure6.R <u2os_similarity directory> <output directory>
 suppressPackageStartupMessages({
  library(ggplot2); library(dplyr); library(tidyr); library(utils)
  library(patchwork); library(scales); library(grid); library(png)
 })
-options(device=function(...) grDevices::cairo_pdf(file=tempfile(fileext=".pdf"),...))
+options(device=function(...) svglite::svglite(file=tempfile(fileext=".svg"),...))
 args <- commandArgs(trailingOnly=TRUE)
 if(length(args)==0) args <- c(file.path(base_dir,"u2os_similarity"),file.path(base_dir,"exports"))
 if(length(args)!=2) stop("Supply input and output directories")
@@ -314,20 +315,40 @@ pair_panel_new<-function(bases){
  axis_style+theme(strip.text=element_text(size=6),axis.title=element_text(size=6),axis.text=element_text(size=5.8),panel.spacing.x=unit(2,'mm'))
 }
 gain_panel<-gain_panel+theme(axis.title.y=element_text(size=6),axis.text=element_text(size=6),plot.title=element_text(size=6.5))
-design<-'AAAAABBBBBCCCCC
-DDDDDEEEEEEEEEE
-FFFFFFFFFFFFGGG'
-combined<-panel_a+panel_b+panel_d+panel_c+panel_e+pair_panel_new(c('NYAN','RDKit-Morgan','ChemBERTa','MoLFormer'))+gain_panel+
- plot_layout(design=design,heights=c(1,1.1,.70),guides='collect')+
+# Arrange single-cell-line evidence before the cross-cell-line analyses.
+pair_panel <- ggplot()+
+ annotation_custom(structure_grob(query_structure),xmin=.01,xmax=.48,ymin=.28,ymax=.96)+
+ annotation_custom(structure_grob(retrieved_structure),xmin=.52,xmax=.99,ymin=.28,ymax=.96)+
+ annotate("text",x=c(.245,.755),y=.98,label=c("BIIB021","R547"),size=2.5,fontface="bold",colour="#222222")+
+ annotate("text",x=c(.17,.5,.83),y=.19,label=metric_labels,size=1.9,colour="#344D59")+
+ annotate("text",x=c(.17,.5,.83),y=.055,label=metric_values,size=2.4,fontface="bold",colour="#154C63")+
+ coord_cartesian(xlim=c(0,1),ylim=c(0,1.04),expand=FALSE)+
+ theme_void()+theme(plot.margin=margin(4,8,4,5))
+panel_e <- wrap_elements(wrap_elements(full=ggplotGrob(pair_panel))+function_panel+plot_layout(widths=c(1.4,1)))
+# The shared method legend belongs only to the cross-cell-line curves (e,f).
+design<-'AAAAAABBBBBB
+CCCCCCCCCDDD
+HHHHHHHHHHHH
+EEEEEEFFFFFF
+GGGGGGGGGGGG'
+legend_source <- ggplotGrob(panel_b+
+ guides(colour=guide_legend(nrow=1),linetype=guide_legend(nrow=1))+
+ theme(legend.position='top',legend.text=element_text(size=6.3),
+       legend.key.width=unit(8,'pt'),legend.spacing.x=unit(7,'pt'),legend.margin=margin(0,0,0,0)))
+legend_grob <- legend_source$grobs[[which(legend_source$layout$name=='guide-box-top')]]
+combined<-panel_a+panel_c+pair_panel_new(c('NYAN','RDKit-Morgan','ChemBERTa','MoLFormer'))+gain_panel+panel_b+panel_d+panel_e+
+ wrap_elements(full=legend_grob,ignore_tag=TRUE)+
+ plot_layout(design=design,heights=c(.90,.78,.18,1,.97),guides='collect')+
  plot_annotation(tag_levels=list(c('a','b','c','d','e','f','g'))) &
- theme(plot.tag=element_text(size=9,face='bold',family='Arial'),legend.position='top',legend.text=element_text(size=6.3),legend.key.width=unit(10,'pt'),legend.margin=margin(0,0,0,0))
+ theme(plot.tag=element_text(size=9,face='bold',family='Arial'),legend.position='none')
 prefix<-file.path(fig_dir,'figure6')
-svglite::svglite(paste0(prefix,'.svg'),width=183/25.4,height=180/25.4);print(combined);dev.off()
-converter<-Sys.getenv('RSVG_CONVERT', Sys.which('rsvg-convert'))
-for(fmt in c('pdf','png')){
- opts<-c(paste0('--format=',fmt),'--output',shQuote(paste0(prefix,'.',fmt)))
- if(fmt=='png')opts<-c(opts,'--dpi-x','300','--dpi-y','300')
- stopifnot(system2(converter,c(opts,shQuote(paste0(prefix,'.svg'))),env='LD_LIBRARY_PATH=')==0)
-}
+svglite::svglite(paste0(prefix,'.svg'),width=183/25.4,height=215/25.4);print(combined);dev.off()
+render_svg(prefix, c(x=300))
 stopifnot(nrow(q)==187*5,nrow(qq)==187,nrow(panel_b_data)==28,nrow(panel_d_data)==28)
+write.csv(panel_b_data,file.path(fig_dir,'Figure6_enrichment_complete.csv'),row.names=FALSE)
+write.csv(panel_d_data,file.path(fig_dir,'Figure6_retention_complete.csv'),row.names=FALSE)
+write.csv(q,file.path(fig_dir,'Figure6_active_query_metrics.csv'),row.names=FALSE)
 writeLines(capture.output(sessionInfo()),file.path(fig_dir,'sessionInfo.txt'))
+
+cat('All exports and numerical assertions completed.\n')
+graphics.off()
