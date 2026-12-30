@@ -117,7 +117,7 @@ def main():
                 expected = random_hit(positives, full['num_gallery'], k)
                 observed = full[f'Recall@{k}']
                 controls.append(dict(independent_run=seed, direction=label.replace(' -> ', ' to '), short=short,
-                    branch=route.lower(), candidate_setting='full gallery', metric=f'Recall@{k}',
+                    branch=route.lower(), candidate_setting='full gallery', metric=f'Hit@{k}',
                     observed=observed, random_ranking=expected, fold_enrichment=observed/expected,
                     positive_count_mean=float(positives.mean()), negative_count=full['num_gallery']-float(positives.mean()),
                     num_queries=len(positives), num_gallery=full['num_gallery']))

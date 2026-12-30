@@ -339,7 +339,7 @@ p_a <- ggplot(dir_summary, aes(y = direction, x = mean, colour = route)) +
 # d. Intrinsic full-gallery enrichment -----------------------------------------
 full <- read_csv(file.path(source_dir, "figureS3_controls.csv"),
                  show_col_types = FALSE) %>%
-  filter(candidate_setting == "full gallery", metric == "Recall@10") %>%
+  filter(candidate_setting == "full gallery", metric %in% c("Hit@10", "Recall@10")) %>%
   mutate(
     direction = factor(direction,
                        levels = c("Compound to profile", "Profile to compound",

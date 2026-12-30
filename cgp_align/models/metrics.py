@@ -17,11 +17,22 @@ def harmonic_mean(values: Sequence[Optional[float]]) -> Optional[float]:
     return float(len(vals) / sum(1.0 / value for value in vals))
 
 
-def random_ranking_hit_expectation(n_positive: float, n_negative: int, k: int) -> float:
-    n_total = float(n_positive) + float(n_negative)
-    if n_total <= 0:
+def random_ranking_hit_expectation(n_positive: int, n_negative: int, k: int) -> float:
+    """Probability of at least one positive in k draws without replacement."""
+    if any(int(x) != x or x < 0 for x in (n_positive, n_negative, k)):
+        raise ValueError("Candidate counts and cutoff must be non-negative integers")
+    p, n, k = int(n_positive), int(n_negative), int(k)
+    if p + n == 0:
         return float("nan")
-    return float(min(float(k), n_total) * float(n_positive) / n_total)
+    if not p or not k:
+        return 0.0
+    if k > n:
+        return 1.0
+    # Accumulate the hit probability, avoiding cancellation for rare hits.
+    hit = 0.0
+    for j in range(k):
+        hit += (1.0 - hit) * p / (p + n - j)
+    return hit
 
 
 def sampled_topk_retrieval(
@@ -47,6 +58,7 @@ def sampled_topk_retrieval(
 
     hit_rates: List[float] = []
     positive_counts: List[int] = []
+    random_hits: List[float] = []
     for repeat_index in range(int(repeats)):
         hits = 0
         evaluated = 0
@@ -65,6 +77,7 @@ def sampled_topk_retrieval(
             evaluated += 1
             if repeat_index == 0:
                 positive_counts.append(int(positive_pool.size))
+                random_hits.append(random_ranking_hit_expectation(positive_pool.size, n_sampled, topk))
         if evaluated:
             hit_rates.append(float(hits / evaluated))
 
@@ -77,9 +90,7 @@ def sampled_topk_retrieval(
         "hit_rate_mean": float(np.mean(hit_rates)) if hit_rates else float("nan"),
         "hit_rate_sd": float(np.std(hit_rates)) if hit_rates else float("nan"),
         "positive_count_mean": float(np.mean(positive_counts)) if positive_counts else float("nan"),
-        "random_ranking_expectation": random_ranking_hit_expectation(
-            float(np.mean(positive_counts)) if positive_counts else 1.0, int(n_negatives), int(topk)
-        ),
+        "random_ranking_expectation": float(np.mean(random_hits)) if random_hits else float("nan"),
     }
 
 
@@ -118,6 +129,7 @@ def full_gallery_retrieval(
         "n_queries": int(len(query)),
         "n_gallery": int(len(gallery)),
         "n_evaluated": int(len(ranks)),
+        # Legacy output key for Hit@k (at least one positive), retained for callers.
         **{f"Recall@{int(k)}": float(hit_counts[int(k)] / len(ranks)) for k in ks},
         "MRR": float(np.mean(1.0 / np.asarray(ranks, dtype=np.float64))),
         "median_rank": float(np.median(ranks)),

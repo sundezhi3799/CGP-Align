@@ -128,6 +128,24 @@ retrieval benchmark uses its originally encoded features, preserving the reporte
 comparison. `provenance/` contains the original encoding and job scripts, including
 optional third-party inputs. See [provenance](provenance/README.md).
 
+### Structural alerts (Figure 5f)
+
+Run the paired bootstrap from the repository root with Python and NumPy:
+
+```bash
+python reproduction/figures/figure5/scripts/figure5f_bootstrap.py
+```
+
+The input `figure5f_endpoint_metrics.csv` in `figures/figure5/source_data/`
+contains five endpoints, five repeats and three models. Lift@50 divides the
+positive fraction among the 50 highest out-of-fold scores by the endpoint
+prevalence. The script averages repeats for each endpoint and compares
+CGP-Align plus alerts with CGP-Align alone. It resamples the five paired
+differences 20,000 times to estimate percentile confidence intervals.
+See `figure5f_endpoint_differences.csv` and `figure5f_paired_bootstrap.csv`.
+The error bars in the figure show standard errors across repeats after
+averaging endpoints within each repeat.
+
 ## Figures
 
 Run these commands from the repository root. Install Arial, R packages
@@ -150,6 +168,11 @@ Figure 4 also exports Supplementary Figure S8. Figure 5 exports the AUROC
 comparisons in Supplementary Figures S9 and S10. Figure 6 shows U2OS
 response comparisons (b–d), cross-cell-line enrichment and retention (e,f)
 and the exploratory shared-gene example (g).
+
+For full-gallery retrieval in Figure 3d, Hit@k is the fraction of queries
+with at least one positive in the first k ranks. Earlier exports used the key
+`Recall@k` for this quantity. The random baseline averages per-query hit
+probabilities under uniform sampling without replacement.
 
 The retrieval controls correspond to Supplementary Figure S3. The supervised
 relation scores are part of Supplementary Table 5. Supplementary Table 6
